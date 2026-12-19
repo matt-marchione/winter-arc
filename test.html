@@ -42,6 +42,8 @@
   :root[data-theme="dark"]{--top:var(--bg)}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);}
+  html{background:var(--top)}   /* iOS paints the status bar with the page's base color: match the white header, not the blue page */
+  body{min-height:100vh}
   body{background:linear-gradient(var(--top) 0, var(--bg) 110px) no-repeat, var(--bg);
 
     font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
@@ -279,7 +281,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261219.114158",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261219.115646",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
