@@ -42,7 +42,11 @@
   :root[data-theme="dark"]{--top:var(--bg)}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);}
-  body{background:linear-gradient(var(--top) 0, var(--bg) 110px) no-repeat, var(--bg);
+  /* iOS paints the status bar with the page's fill color, so the fill is the header color (white in light mode);
+     the gradient image still covers the whole page, so nothing visible changes below the header */
+  html{background:var(--top)}
+  body{min-height:100vh}
+  body{background:linear-gradient(var(--top) 0, var(--bg) 110px), var(--top);
 
     font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased}
@@ -279,7 +283,7 @@ const CFG = {
   FAKE_TODAY: "2027-01-11",   // test and demo builds only
   DEMO: true,
   TEST: false,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261219.114432",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261219.120048",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
