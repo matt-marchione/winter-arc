@@ -91,7 +91,15 @@
   .item .lbl span{color:var(--dim);font-size:13px}
   .item .pts{color:var(--dim);font-weight:700;font-size:14px;white-space:nowrap}
   .item.on .pts{color:var(--ok)}
-  .item.lift{margin-top:14px}
+  .item.lift{margin-top:0}
+  /* daily 5 header + counter, and the bonus divider above strength */
+  .d5{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px 2px}
+  .d5 h2{margin:0}
+  .d5c{font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .d5c.ok{color:var(--ok)}
+  .bonus{display:flex;align-items:center;gap:10px;margin:16px 2px 10px;font-size:12px;color:var(--dim)}
+  .bonus b{font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .bonus::after{content:"";flex:1;height:1px;background:var(--line)}
   .tryline{margin:-4px 0 10px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .stat{background:var(--card2);border-radius:12px;padding:10px;text-align:center}
@@ -284,7 +292,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.100008",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.103729",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -556,8 +564,8 @@ function renderToday(){
   if (ph === "pre"){
     h += countdownHTML() + whoHTML() + prepHTML(P, meKey);
     h += viceEditor(P, true) + tipHTML();
-    h += '<div class="card"><h2>Your daily list</h2><p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
-         DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + liftHTML(tryOn.has("lift"), false) + '</div>';
+    h += '<div class="card">' + d5Head(DAILY.filter(it => tryOn.has(it.k)).length) + '<p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
+         DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + bonusHead() + liftHTML(tryOn.has("lift"), false) + '</div>';
     put(el, h, bindToday); return;
   }
 
@@ -577,12 +585,12 @@ function renderToday(){
   if (ph === "warmup") h = h.replace('<div class="card"><div class="datenav">', countdownHTML() + whoHTML() + prepHTML(P, meKey) + '<div class="card"><div class="datenav">');
   if (isWarm) h += '<div class="banner">Warm-up day. Practice run, it doesn\'t count toward points.</div>';
   if (ph === "done" && !canEdit) h += '<div class="banner">The challenge is over. Logging is closed.</div>';
-  h += DAILY.map(it => itemHTML(it, P, isOn(meKey, selDate, it.k), !canEdit)).join("");
-  h += liftHTML(isOn(meKey, selDate, "lift"), !canEdit);
   const dp = dayPts(meKey, selDate);
+  h += d5Head(dp.daily);
+  h += DAILY.map(it => itemHTML(it, P, isOn(meKey, selDate, it.k), !canEdit)).join("");
+  h += bonusHead() + liftHTML(isOn(meKey, selDate, "lift"), !canEdit);
   if (canEdit) h += '<p class="small" style="margin:10px 2px 0">Tapped by mistake? Tap it again to undo. Use ‹ to fix the last 3 days.</p>';
   h += '<p class="small" style="margin:8px 2px 0">This day: <b style="color:var(--text)">' + (dp.daily + (dp.lift ? 3 : 0)) + ' pts</b>' +
-       (dp.daily === DAILY.length ? '<span class="perfect">Perfect day</span>' : '') +
        (dp.lift ? ' (lift counts if it\'s one of your first 4 this week)' : '') + '</p></div>';
 
   if (!isWarm){
@@ -689,6 +697,11 @@ function itemHTML(it, P, on, disabled){
          '<span class="box">' + (on ? "✓" : "") + '</span><span class="lbl"><b>' + it.label + '</b><span>' + sub + '</span></span>' +
          '<span class="pts">+1</span></button>';
 }
+function d5Head(n){
+  const done = n === DAILY.length;
+  return '<div class="d5"><h2>Your daily 5</h2><span class="d5c' + (done ? " ok" : "") + '">' + (done ? "✓ Perfect day" : n + " of " + DAILY.length) + '</span></div>';
+}
+function bonusHead(){ return '<div class="bonus"><b>Bonus</b><span>Not part of a perfect day</span></div>'; }
 function liftHTML(on, disabled){
   return '<button class="item lift' + (on ? " on" : "") + '" data-k="lift"' + (disabled ? " disabled" : "") + '>' +
          '<span class="box">' + (on ? "✓" : "") + '</span><span class="lbl"><b>Strength session</b><span>Max 4 a week</span></span>' +
