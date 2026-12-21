@@ -92,7 +92,15 @@
   .item .lbl span{color:var(--dim);font-size:13px}
   .item .pts{color:var(--dim);font-weight:700;font-size:14px;white-space:nowrap}
   .item.on .pts{color:var(--ok)}
-  .item.lift{margin-top:14px}
+  .item.lift{margin-top:0}
+  /* daily 5 header + counter, and the bonus divider above strength */
+  .d5{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px 2px}
+  .d5 h2{margin:0}
+  .d5c{font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .d5c.ok{color:var(--ok)}
+  .bonus{display:flex;align-items:center;gap:10px;margin:16px 2px 10px;font-size:12px;color:var(--dim)}
+  .bonus b{font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .bonus::after{content:"";flex:1;height:1px;background:var(--line)}
   .tryline{margin:-4px 0 10px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .stat{background:var(--card2);border-radius:12px;padding:10px;text-align:center}
@@ -224,7 +232,7 @@
       <div class="card rules">
         <h2>The challenge</h2>
         <p><b>8 weeks: Mon Jan 4 to Sun Feb 28.</b> Jan 1 to 3 is a warm-up. You can check things off, but it doesn't count.</p>
-        <h2 style="margin-top:16px">Daily: 1 pt each, 5 max</h2>
+        <h2 style="margin-top:16px">Daily 5: 1 pt each</h2>
         <ul>
           <li>10k steps</li>
           <li>45 min of intentional movement (anything counts, can overlap with steps)</li>
@@ -232,10 +240,11 @@
           <li>No alcohol</li>
           <li>Beat your vice (the one you picked when you joined)</li>
         </ul>
+        <p>All 5 in a day = a <b>perfect day</b>. Back-to-back perfect days build your 🔥 streak. Strength is a bonus and doesn't count toward it.</p>
         <h2 style="margin-top:16px">Weekly</h2>
         <ul>
           <li><b>Strength session = 3 pts</b>, max 4 per week (12 pts). Gym, home weights, bands, a class all count.</li>
-          <li><b>Clean week bonus +5:</b> all 5 dailies on at least 6 of the 7 days.</li>
+          <li><b>Perfect week bonus +5:</b> 6 perfect days in the week.</li>
         </ul>
         <p>Max possible: 52 pts per week. Weeks run Monday to Sunday.</p>
         <h2 style="margin-top:16px">Logging</h2>
@@ -285,7 +294,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: false,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.100335",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.112121",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -557,8 +566,8 @@ function renderToday(){
   if (ph === "pre"){
     h += countdownHTML() + whoHTML() + prepHTML(P, meKey);
     h += viceEditor(P, true) + tipHTML();
-    h += '<div class="card"><h2>Your daily list</h2><p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
-         DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + liftHTML(tryOn.has("lift"), false) + '</div>';
+    h += '<div class="card">' + d5Head(DAILY.filter(it => tryOn.has(it.k)).length) + '<p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
+         DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + bonusHead() + liftHTML(tryOn.has("lift"), false) + '</div>';
     put(el, h, bindToday); return;
   }
 
@@ -578,12 +587,12 @@ function renderToday(){
   if (ph === "warmup") h = h.replace('<div class="card"><div class="datenav">', countdownHTML() + whoHTML() + prepHTML(P, meKey) + '<div class="card"><div class="datenav">');
   if (isWarm) h += '<div class="banner">Warm-up day. Practice run, it doesn\'t count toward points.</div>';
   if (ph === "done" && !canEdit) h += '<div class="banner">The challenge is over. Logging is closed.</div>';
-  h += DAILY.map(it => itemHTML(it, P, isOn(meKey, selDate, it.k), !canEdit)).join("");
-  h += liftHTML(isOn(meKey, selDate, "lift"), !canEdit);
   const dp = dayPts(meKey, selDate);
+  h += d5Head(dp.daily);
+  h += DAILY.map(it => itemHTML(it, P, isOn(meKey, selDate, it.k), !canEdit)).join("");
+  h += bonusHead() + liftHTML(isOn(meKey, selDate, "lift"), !canEdit);
   if (canEdit) h += '<p class="small" style="margin:10px 2px 0">Tapped by mistake? Tap it again to undo. Use ‹ to fix the last 3 days.</p>';
   h += '<p class="small" style="margin:8px 2px 0">This day: <b style="color:var(--text)">' + (dp.daily + (dp.lift ? 3 : 0)) + ' pts</b>' +
-       (dp.daily === DAILY.length ? '<span class="perfect">Perfect day</span>' : '') +
        (dp.lift ? ' (lift counts if it\'s one of your first 4 this week)' : '') + '</p></div>';
 
   if (!isWarm){
@@ -592,10 +601,10 @@ function renderToday(){
     h += '<div class="card"><h2>Week ' + w + ' · ' + fmt(weekStart(w), {month:"short", day:"numeric"}) + ' to ' + fmt(weekEnd(w), {month:"short", day:"numeric"}) + '</h2>' +
          '<div class="stats"><div class="stat"><b>' + ws.total + '</b><span>points</span></div>' +
          '<div class="stat"><b>' + Math.min(ws.lifts,4) + '/4</b><span>strength</span></div>' +
-         '<div class="stat"><b>' + ws.clean + '/6</b><span>clean days</span></div></div>' +
+         '<div class="stat"><b>' + ws.clean + '/6</b><span>perfect days</span></div></div>' +
          '<div class="bar' + (ws.total >= CFG.FLOOR ? " ok" : "") + '"><i style="width:' + pct + '%"></i></div>' +
-         '<div class="small">' + (ws.total >= CFG.FLOOR ? "Floor cleared. Everything now is gravy." : (CFG.FLOOR - ws.total) + " pts to clear the 30 pt floor and skip the penalty") +
-         (ws.bonus ? " · Clean week bonus earned (+5)" : (ws.clean >= 4 ? " · " + (6 - ws.clean) + " more clean day" + (6 - ws.clean === 1 ? "" : "s") + " for +5" : "")) + '</div></div>';
+         '<div class="small">' + (ws.total >= CFG.FLOOR ? "Floor cleared. Everything now is gravy." : (CFG.FLOOR - ws.total) + (CFG.FLOOR - ws.total === 1 ? " pt" : " pts") + " to clear the 30 pt floor and skip the penalty") +
+         (ws.bonus ? " · Perfect week bonus earned (+5)" : (ws.clean >= 4 ? " · " + (6 - ws.clean) + " more perfect day" + (6 - ws.clean === 1 ? "" : "s") + " for +5" : "")) + '</div></div>';
   }
   const owed = penaltiesOwed(meKey);
   if (owed.length) h = h.replace('<div class="card"><div class="datenav">', penaltyHTML(owed) + '<div class="card"><div class="datenav">');
@@ -690,6 +699,11 @@ function itemHTML(it, P, on, disabled){
          '<span class="box">' + (on ? "✓" : "") + '</span><span class="lbl"><b>' + it.label + '</b><span>' + sub + '</span></span>' +
          '<span class="pts">+1</span></button>';
 }
+function d5Head(n){
+  const done = n === DAILY.length;
+  return '<div class="d5"><h2>Your daily 5</h2><span class="d5c' + (done ? " ok" : "") + '">' + (done ? "✓ Perfect day" : n + " of " + DAILY.length) + '</span></div>';
+}
+function bonusHead(){ return '<div class="bonus"><b>Bonus</b><span>On top of your daily 5</span></div>'; }
 function liftHTML(on, disabled){
   return '<button class="item lift' + (on ? " on" : "") + '" data-k="lift"' + (disabled ? " disabled" : "") + '>' +
          '<span class="box">' + (on ? "✓" : "") + '</span><span class="lbl"><b>Strength session</b><span>Max 4 a week</span></span>' +
