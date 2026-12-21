@@ -146,7 +146,8 @@
   .rules ul{padding-left:20px;margin:6px 0}
   .rules b{color:var(--text)}
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
-    padding:10px 16px;border-radius:999px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .2s;pointer-events:none}
+    padding:10px 16px;border-radius:999px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .2s;pointer-events:none;
+    width:max-content;max-width:calc(100vw - 32px);text-align:center}   /* fit the message; wrap only if it would run off screen */
   .toast.show{opacity:1}
   footer{color:var(--dim);font-size:12px;text-align:center;margin-top:18px}
   .theme{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;color:var(--dim);font-size:12px}
@@ -311,6 +312,7 @@
 <canvas id="confetti" hidden></canvas>
 <div class="crownMoment" id="crownMoment" hidden><div class="card">
   <span class="big" id="cmBig">👑</span><h3 id="cmTitle"></h3><p id="cmText"></p>
+  <button class="btn ghost" id="cmShare" hidden>Share it</button>
   <button class="btn" id="cmGo">Let's go</button>
 </div></div>
 
@@ -323,7 +325,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: false,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.144157",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.151431",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -595,7 +597,7 @@ function renderToday(){
   if (ph === "pre"){
     h += countdownHTML() + whoHTML() + prepHTML(P, meKey);
     h += viceEditor(P, true) + tipHTML();
-    h += '<div class="card">' + d5Head(DAILY.filter(it => tryOn.has(it.k)).length) + '<p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
+    h += '<div class="card">' + d5Head(DAILY.filter(it => tryOn.has(it.k)).length) + '<p class="small tryline">Try it out. Nothing saves until Jan 1.</p>' +
          DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + bonusHead() + liftHTML(tryOn.has("lift"), false) + '</div>' + gridHTML(meKey);
     put(el, h, bindToday); return;
   }
@@ -630,7 +632,7 @@ function renderToday(){
     h += '<div class="card"><h2>Week ' + w + ' · ' + fmt(weekStart(w), {month:"short", day:"numeric"}) + ' to ' + fmt(weekEnd(w), {month:"short", day:"numeric"}) + '</h2>' +
          '<div class="stats"><div class="stat"><b>' + ws.total + '</b><span>points</span></div>' +
          '<div class="stat"><b>' + Math.min(ws.lifts,4) + '/4</b><span>strength</span></div>' +
-         '<div class="stat"><b>' + ws.clean + '/6</b><span>perfect days</span></div></div>' +
+         '<div class="stat"><b>' + Math.min(ws.clean, 6) + '/6</b><span>perfect days</span></div></div>' +
          '<div class="bar' + (ws.total >= CFG.FLOOR ? " ok" : "") + '"><i style="width:' + pct + '%"></i></div>' +
          '<div class="small">' + (ws.total >= CFG.FLOOR ? "Floor cleared. Everything now is gravy." : (CFG.FLOOR - ws.total) + (CFG.FLOOR - ws.total === 1 ? " pt" : " pts") + " to clear the 30 pt floor and skip the penalty") +
          (ws.bonus ? " · Perfect week bonus earned (+5)" : (ws.clean >= 4 ? " · " + (6 - ws.clean) + " more perfect day" + (6 - ws.clean === 1 ? "" : "s") + " for +5" : "")) + '</div></div>';
@@ -865,10 +867,12 @@ function bindToday(){
   });
   if (phase() !== "pre") document.querySelectorAll(".item[data-k]").forEach(b => b.onclick = () => {
     const k = b.dataset.k, key = low(me), was = isOn(key, selDate, k), before = dayPts(key, selDate).daily;
+    const w = selDate >= CFG.START ? weekOf(selDate) : 0;
+    const cleanBefore = w ? weekScore(key, w).clean : 0, streakBefore = perfectStreak(key).n;
     emit(me, selDate, k, was ? "0" : "1");
     if (was) return;
     const el = document.querySelector('#tab-today .item[data-k="' + k + '"]'); if (el) el.classList.add("pop");
-    if (before < DAILY.length && dayPts(key, selDate).daily === DAILY.length) confetti();
+    if (before < DAILY.length && dayPts(key, selDate).daily === DAILY.length) celebrate(key, w, cleanBefore, streakBefore);
   });
   const vs = document.getElementById("viceSel");
   if (vs){
@@ -934,7 +938,7 @@ function renderBoard(){
 
 /* ---------- misc ---------- */
 let tt;
-function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1200); }
+function toast(msg, ms){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), ms || 1200); }
 // Tabs work like an iPhone tab bar: each tab keeps its own scroll spot, and tapping the tab you're on goes to its top.
 // If you're scrolled past the header, the next tab opens no higher than just under it, so the logo doesn't pop back in.
 const tabScroll = {};
@@ -1085,15 +1089,69 @@ function crownMoment(){
   store.set(seen, "1");
   const pts = weekScore(key, lw).total;
   showMoment("👑", "Week " + lw + " MVP", (mvps.length > 1 ? "You tied for the top score with " + pts + " pts." : "Top score last week: " + pts + " pts.") +
-    (lw < CFG.WEEKS ? " The crown is yours on the leaderboard until next week's winner takes it." : " You closed out the challenge on top."));
+    (lw < CFG.WEEKS ? " The crown is yours on the leaderboard until next week's winner takes it." : " You closed out the challenge on top."),
+    {name: S.players.get(key).name, week: lw, pts, tie: mvps.length > 1});
 }
-function showMoment(big, title, text){
+function showMoment(big, title, text, mvp){
   document.getElementById("cmBig").textContent = big;
   document.getElementById("cmTitle").textContent = title;
   document.getElementById("cmText").textContent = text;
   const cm = document.getElementById("crownMoment"); cm.hidden = false;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(burst, 250);
   document.getElementById("cmGo").onclick = () => { cm.hidden = true; };
+  const sh = document.getElementById("cmShare"); sh.hidden = true; sh.onclick = null;
+  if (mvp) prepShare(sh, mvp);
+}
+/* ---------- shareable MVP card (1080x1350, the brand book's Midnight look) ---------- */
+function mvpCard(m){
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), F = "-apple-system,BlinkMacSystemFont,system-ui,sans-serif";
+  x.fillStyle = "#070b14"; x.fillRect(0, 0, W, H);
+  let g = x.createRadialGradient(W / 2, 300, 0, W / 2, 300, 700);
+  g.addColorStop(0, "rgba(56,163,241,.22)"); g.addColorStop(1, "rgba(56,163,241,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // the app icon's three chevrons (same geometry as the home-screen icon), 0.34 scale
+  const chev = (y, fill) => { const s = .34, ox = W / 2 - 512 * s, oy = 95; x.beginPath();
+    [[512, y], [812, y + 198], [812, y + 304], [512, y + 106], [212, y + 304], [212, y + 198]].forEach(([a, b], i) => x[i ? "lineTo" : "moveTo"](ox + a * s, oy + b * s));
+    x.closePath(); x.fillStyle = fill; x.fill(); };
+  chev(488, "#1f4f8f"); chev(342, "#38a3f1"); chev(196, "#ffffff");
+  const spaced = (t, cx, y, sp, font, fill) => { x.font = font; x.fillStyle = fill;
+    const ws = [...t].map(ch => x.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+    let px = cx - tot / 2; [...t].forEach((ch, i) => { x.fillText(ch, px, y); px += ws[i] + sp; }); };
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  spaced("WEEK " + m.week + " MVP", W / 2, 470, 14, "700 46px " + F, "#38a3f1");
+  x.textAlign = "center"; x.font = "180px " + F; x.fillText("👑", W / 2, 720);
+  let size = 150; x.font = "800 " + size + "px " + F;
+  while (x.measureText(m.name).width > 900 && size > 60){ size -= 6; x.font = "800 " + size + "px " + F; }
+  x.fillStyle = "#ffffff"; x.fillText(m.name, W / 2, 900);
+  x.font = "500 46px " + F; x.fillStyle = "#c9d5ee";
+  x.fillText((m.tie ? "Tied for the top score · " : "Top score of the week · ") + m.pts + " pts", W / 2, 990);
+  x.fillStyle = "#1a2540"; x.fillRect(W / 2 - 60, 1080, 120, 4);
+  x.textAlign = "left";
+  const a = "WINTER ARC ", b = "2027"; x.font = "800 40px " + F;
+  const sp = 10, wa = [...a].reduce((t, ch) => t + x.measureText(ch).width + sp, 0), wb = [...b].reduce((t, ch) => t + x.measureText(ch).width + sp, 0) - sp;
+  let px = W / 2 - (wa + wb) / 2;
+  for (const ch of a){ x.fillStyle = "#ffffff"; x.fillText(ch, px, 1180); px += x.measureText(ch).width + sp; }
+  for (const ch of b){ x.fillStyle = "#38a3f1"; x.fillText(ch, px, 1180); px += x.measureText(ch).width + sp; }
+  x.textAlign = "center"; x.font = "400 32px " + F; x.fillStyle = "#5d6b82";
+  x.fillText("The challenge ends in February. The habits don\u2019t.", W / 2, 1250);
+  return c;
+}
+// The image is made as soon as the moment opens, so the tap on Share goes straight to the share sheet
+// (iPhones only allow the share sheet right after a tap; waiting on the image first would lose it).
+function prepShare(btn, m){
+  mvpCard(m).toBlob(blob => {
+    if (!blob) return;
+    const file = new File([blob], "winter-arc-week-" + m.week + "-mvp.png", {type: "image/png"});
+    btn.hidden = false;
+    btn.onclick = () => {
+      if (navigator.canShare && navigator.canShare({files: [file]})){
+        navigator.share({files: [file], text: "Week " + m.week + " MVP 👑 #WinterArc"}).catch(() => {});
+        return;
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove(); toast("Image saved", 2000);
+    };
+  }, "image/png");
 }
 // Day 1: once per person, the first time they open the app in Week 1.
 function kickoffMoment(){
@@ -1121,31 +1179,59 @@ function useParams(params){
 if (!CFG.DEMO && ON_GOOGLE) google.script.url.getLocation(loc => useParams(loc.parameter));
 else if (!CFG.DEMO) useParams(Object.fromEntries(new URLSearchParams(location.search)));
 
+// Three tiers, so the big ones stay special: every perfect day gets the normal burst; the 6th perfect day of a week
+// (the +5 bonus) fires from both sides; streak milestones get the biggest, longest one.
+const STREAK_MILESTONES = [7, 14, 21, 28, 56];
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function celebrate(key, w, cleanBefore, streakBefore){
+  const st = perfectStreak(key), m = STREAK_MILESTONES.filter(x => streakBefore < x && st.n >= x).pop();
+  const week = w > 0 && cleanBefore < 6 && weekScore(key, w).clean >= 6;
+  if (m){
+    if (!reducedMotion()) burst("streak");
+    toast((m === 56 ? "56 days straight. Flawless. 🔥" : "🔥 " + m + "-day streak!") + (week ? " Plus a perfect week, +5" : ""), 3200); return;
+  }
+  if (week){ if (!reducedMotion()) burst("week"); toast("Perfect week! +5 bonus 🎉", 2800); return; }
+  confetti();
+}
 function confetti(){
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches){ toast("Perfect day!"); return; }
+  if (reducedMotion()){ toast("Perfect day!"); return; }
   burst();
   const st = me ? perfectStreak(low(me)) : {n: 0};
   toast(st.n >= 2 && st.todayDone ? "Perfect day! 🔥 " + st.n + " in a row" : "Perfect day! 🎉");
 }
-function burst(){
-  const c = document.getElementById("confetti"), x = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
-  c.hidden = false; c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.scale(dpr, dpr);
+let confP = [], confOn = false;
+function burst(mode){
+  const W = innerWidth, H = innerHeight, now = performance.now(), R = Math.random;
   const cols = ["#0369a1", "#38bdf8", "#f5c542", "#059669", "#e8eefc", "#f97316"];
-  const ps = Array.from({length: 140}, (_, i) => ({
-    x: innerWidth / 2 + (Math.random() - .5) * 60, y: innerHeight * .42,
-    vx: (Math.random() - .5) * 13, vy: -Math.random() * 15 - 5, r: Math.random() * Math.PI, vr: (Math.random() - .5) * .35,
-    w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, c: cols[i % cols.length] }));
-  const t0 = performance.now();
-  (function frame(now){
-    const t = (now - t0) / 1000;
-    x.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of ps){
+  const add = (n, x, y, vx, vy, delay, life, big) => { for (let i = 0; i < n; i++) confP.push({
+    x: x(), y: y(), vx: vx(), vy: vy(), r: R() * Math.PI, vr: (R() - .5) * .35,
+    w: (big ? 8 : 6) + R() * 6, h: (big ? 4 : 3) + R() * 4, c: cols[(confP.length + i) % cols.length], b: now + delay, l: life }); };
+  if (mode === "week"){            // cannons from both bottom corners, then a pop in the middle
+    add(110, () => -10, () => H * .92, () => 7 + R() * 9, () => -(14 + R() * 11), 0, 2700);
+    add(110, () => W + 10, () => H * .92, () => -(7 + R() * 9), () => -(14 + R() * 11), 0, 2700);
+    add(90, () => W / 2 + (R() - .5) * 60, () => H * .42, () => (R() - .5) * 13, () => -R() * 15 - 5, 380, 2300);
+  } else if (mode === "streak"){   // two big waves
+    add(220, () => W / 2 + (R() - .5) * 90, () => H * .45, () => (R() - .5) * 18, () => -R() * 19 - 6, 0, 3100, true);
+    add(170, () => W / 2 + (R() - .5) * 90, () => H * .45, () => (R() - .5) * 16, () => -R() * 17 - 5, 480, 2900, true);
+    add(80, () => -10, () => H * .92, () => 7 + R() * 8, () => -(14 + R() * 10), 900, 2400);
+    add(80, () => W + 10, () => H * .92, () => -(7 + R() * 8), () => -(14 + R() * 10), 900, 2400);
+  } else add(140, () => W / 2 + (R() - .5) * 60, () => H * .42, () => (R() - .5) * 13, () => -R() * 15 - 5, 0, 1900);
+  if (confOn) return;
+  confOn = true;
+  const c = document.getElementById("confetti"), x = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  c.hidden = false; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  (function frame(t){
+    x.clearRect(0, 0, W, H);
+    confP = confP.filter(p => t < p.b + p.l);
+    for (const p of confP){
+      if (t < p.b) continue;
       p.vy += .45; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      x.save(); x.globalAlpha = Math.max(0, 1 - Math.max(0, t - 1.3) / .6);
+      x.save(); x.globalAlpha = Math.min(1, (p.b + p.l - t) / 600);
       x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore();
     }
-    if (t < 1.9) requestAnimationFrame(frame); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); c.hidden = true; }
-  })(t0);
+    if (confP.length) requestAnimationFrame(frame);
+    else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); c.hidden = true; confOn = false; }
+  })(now);
 }
 
 rebuild(); render(); loadRemote();
