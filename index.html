@@ -93,6 +93,7 @@
   .item .pts{color:var(--dim);font-weight:700;font-size:14px;white-space:nowrap}
   .item.on .pts{color:var(--ok)}
   .item.lift{margin-top:14px}
+  .tryline{margin:-4px 0 10px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .stat{background:var(--card2);border-radius:12px;padding:10px;text-align:center}
   .stat b{display:block;font-size:22px}
@@ -284,7 +285,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: false,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261220.203641",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.100335",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -556,8 +557,8 @@ function renderToday(){
   if (ph === "pre"){
     h += countdownHTML() + whoHTML() + prepHTML(P, meKey);
     h += viceEditor(P, true) + tipHTML();
-    h += '<div class="card"><h2>Your daily list</h2>' + DAILY.map(it => itemHTML(it, P, false, true)).join("") +
-         liftHTML(false, true) + '</div>';
+    h += '<div class="card"><h2>Your daily list</h2><p class="small tryline">Just trying it out · nothing saves until Jan 1</p>' +
+         DAILY.map(it => itemHTML(it, P, tryOn.has(it.k), false)).join("") + liftHTML(tryOn.has("lift"), false) + '</div>';
     put(el, h, bindToday); return;
   }
 
@@ -734,6 +735,7 @@ function bindJoin(){
     emit(name, todayStr(), "join", "1"); emit(name, "", "vice", vice);   // join date: weeks before it never count against them
   };
 }
+var tryOn = new Set();   // try-it check-offs before Jan 1 (never saved)
 function bindToday(){
   document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => {
     if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Tap again to confirm"; return; }   // two taps, so no accidental clears
@@ -767,6 +769,18 @@ function bindToday(){
   const pv = document.getElementById("prev"), nx = document.getElementById("next");
   if (pv) pv.onclick = () => { selDate = n2d(d2n(selDate) - 1); render(); };
   if (nx) nx.onclick = () => { selDate = n2d(d2n(selDate) + 1); render(); };
+  if (phase() === "pre") document.querySelectorAll(".item[data-k]").forEach(b => b.onclick = () => {
+    // try-it mode before Jan 1: lives in memory on this phone only, never sent to the sheet, gone on reload
+    const k = b.dataset.k, was = tryOn.has(k), before = DAILY.filter(it => tryOn.has(it.k)).length;
+    if (was) tryOn.delete(k); else tryOn.add(k);
+    render();
+    if (was) return;
+    const el = document.querySelector('#tab-today .item[data-k="' + k + '"]'); if (el) el.classList.add("pop");
+    if (before < DAILY.length && DAILY.every(it => tryOn.has(it.k))){
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) burst();
+      toast("Perfect day! 🎉 Practice only");
+    } else toast("Practice · not saved");
+  });
   if (phase() !== "pre") document.querySelectorAll(".item[data-k]").forEach(b => b.onclick = () => {
     const k = b.dataset.k, key = low(me), was = isOn(key, selDate, k), before = dayPts(key, selDate).daily;
     emit(me, selDate, k, was ? "0" : "1");
