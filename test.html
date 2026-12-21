@@ -293,7 +293,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.104800",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.104840",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -702,7 +702,7 @@ function d5Head(n){
   const done = n === DAILY.length;
   return '<div class="d5"><h2>Your daily 5</h2><span class="d5c' + (done ? " ok" : "") + '">' + (done ? "✓ Perfect day" : n + " of " + DAILY.length) + '</span></div>';
 }
-function bonusHead(){ return '<div class="bonus"><b>Bonus</b><span>Not part of a perfect day</span></div>'; }
+function bonusHead(){ return '<div class="bonus"><b>Bonus</b><span>On top of your daily 5</span></div>'; }
 function liftHTML(on, disabled){
   return '<button class="item lift' + (on ? " on" : "") + '" data-k="lift"' + (disabled ? " disabled" : "") + '>' +
          '<span class="box">' + (on ? "✓" : "") + '</span><span class="lbl"><b>Strength session</b><span>Max 4 a week</span></span>' +
