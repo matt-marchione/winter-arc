@@ -324,7 +324,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.150349",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.153434",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -1079,6 +1079,7 @@ function checkVersion(){
 }
 function crownMoment(){
   if (!loaded || loadErr || !me || document.getElementById("ideaSheet").hidden === false) return;
+  if (!document.getElementById("crownMoment").hidden) return;   // another pop-up is up: try again on the next render
   const key = low(me), lw = lastEndedWeek();
   if (!lw || !S.players.has(key) || curWeek() > lw + 1 && phase() !== "done") return;   // only during the week after
   const mvps = weekMVPs(lw);
@@ -1089,20 +1090,23 @@ function crownMoment(){
   const pts = weekScore(key, lw).total;
   showMoment("👑", "Week " + lw + " MVP", (mvps.length > 1 ? "You tied for the top score with " + pts + " pts." : "Top score last week: " + pts + " pts.") +
     (lw < CFG.WEEKS ? " The crown is yours on the leaderboard until next week's winner takes it." : " You closed out the challenge on top."),
-    {name: S.players.get(key).name, week: lw, pts, tie: mvps.length > 1});
+    {share: {kicker: "WEEK " + lw + " MVP", emoji: "👑", name: S.players.get(key).name,
+             line: (mvps.length > 1 ? "Tied for the top score · " : "Top score of the week · ") + pts + " pts",
+             file: "winter-arc-week-" + lw + "-mvp.png", text: "Week " + lw + " MVP 👑 Let's go!"}});
 }
-function showMoment(big, title, text, mvp){
+function showMoment(big, title, text, o){
+  o = o || {};
   document.getElementById("cmBig").textContent = big;
   document.getElementById("cmTitle").textContent = title;
   document.getElementById("cmText").textContent = text;
   const cm = document.getElementById("crownMoment"); cm.hidden = false;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(burst, 250);
+  if (!o.noBurst && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(burst, 250);   // celebrations bring their own
   document.getElementById("cmGo").onclick = () => { cm.hidden = true; };
   const sh = document.getElementById("cmShare"); sh.hidden = true; sh.onclick = null;
-  if (mvp) prepShare(sh, mvp);
+  if (o.share) prepShare(sh, o.share);
 }
-/* ---------- shareable MVP card (1080x1350, the brand book's Midnight look) ---------- */
-function mvpCard(m){
+/* ---------- shareable card (1080x1350, the brand book's Midnight look): Week MVP and streak milestones ---------- */
+function shareCard(m){
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"), F = "-apple-system,BlinkMacSystemFont,system-ui,sans-serif";
   x.fillStyle = "#070b14"; x.fillRect(0, 0, W, H);
@@ -1117,34 +1121,32 @@ function mvpCard(m){
     const ws = [...t].map(ch => x.measureText(ch).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
     let px = cx - tot / 2; [...t].forEach((ch, i) => { x.fillText(ch, px, y); px += ws[i] + sp; }); };
   x.textBaseline = "alphabetic"; x.textAlign = "left";
-  spaced("WEEK " + m.week + " MVP", W / 2, 470, 14, "700 46px " + F, "#38a3f1");
-  x.textAlign = "center"; x.font = "180px " + F; x.fillText("👑", W / 2, 720);
+  spaced(m.kicker, W / 2, 490, 14, "700 46px " + F, "#38a3f1");
+  x.textAlign = "center"; x.font = "180px " + F; x.fillText(m.emoji, W / 2, 750);
   let size = 150; x.font = "800 " + size + "px " + F;
   while (x.measureText(m.name).width > 900 && size > 60){ size -= 6; x.font = "800 " + size + "px " + F; }
-  x.fillStyle = "#ffffff"; x.fillText(m.name, W / 2, 900);
+  x.fillStyle = "#ffffff"; x.fillText(m.name, W / 2, 935);
   x.font = "500 46px " + F; x.fillStyle = "#c9d5ee";
-  x.fillText((m.tie ? "Tied for the top score · " : "Top score of the week · ") + m.pts + " pts", W / 2, 990);
-  x.fillStyle = "#1a2540"; x.fillRect(W / 2 - 60, 1080, 120, 4);
+  x.fillText(m.line, W / 2, 1025);
+  x.fillStyle = "#1a2540"; x.fillRect(W / 2 - 60, 1120, 120, 4);
   x.textAlign = "left";
   const a = "WINTER ARC ", b = "2027"; x.font = "800 40px " + F;
   const sp = 10, wa = [...a].reduce((t, ch) => t + x.measureText(ch).width + sp, 0), wb = [...b].reduce((t, ch) => t + x.measureText(ch).width + sp, 0) - sp;
   let px = W / 2 - (wa + wb) / 2;
-  for (const ch of a){ x.fillStyle = "#ffffff"; x.fillText(ch, px, 1180); px += x.measureText(ch).width + sp; }
-  for (const ch of b){ x.fillStyle = "#38a3f1"; x.fillText(ch, px, 1180); px += x.measureText(ch).width + sp; }
-  x.textAlign = "center"; x.font = "400 32px " + F; x.fillStyle = "#5d6b82";
-  x.fillText("The challenge ends in February. The habits don\u2019t.", W / 2, 1250);
+  for (const ch of a){ x.fillStyle = "#ffffff"; x.fillText(ch, px, 1225); px += x.measureText(ch).width + sp; }
+  for (const ch of b){ x.fillStyle = "#38a3f1"; x.fillText(ch, px, 1225); px += x.measureText(ch).width + sp; }
   return c;
 }
 // The image is made as soon as the moment opens, so the tap on Share goes straight to the share sheet
 // (iPhones only allow the share sheet right after a tap; waiting on the image first would lose it).
 function prepShare(btn, m){
-  mvpCard(m).toBlob(blob => {
+  shareCard(m).toBlob(blob => {
     if (!blob) return;
-    const file = new File([blob], "winter-arc-week-" + m.week + "-mvp.png", {type: "image/png"});
+    const file = new File([blob], m.file, {type: "image/png"});
     btn.hidden = false;
     btn.onclick = () => {
       if (navigator.canShare && navigator.canShare({files: [file]})){
-        navigator.share({files: [file], text: "Week " + m.week + " MVP 👑 #WinterArc"}).catch(() => {});
+        navigator.share({files: [file], text: m.text}).catch(() => {});
         return;
       }
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;
@@ -1160,10 +1162,9 @@ function kickoffMoment(){
   const seen = "wa_kick_" + CFG.FORM_ID + "_" + key;
   if (store.get(seen) === "1") return;
   store.set(seen, "1");
-  const day = d2n(todayStr()) - d2n(CFG.START) + 1, n = S.players.size;
+  const day = d2n(todayStr()) - d2n(CFG.START) + 1;
   showMoment("🏁", day === 1 ? "Day 1. Let's go." : "Winter Arc is live.",
-    (day === 1 ? "" : "Day " + day + " of 56. ") + (n >= 2 ? (WORDS[n] || n) + " of you. " : "") +
-    "8 weeks. One leaderboard. Check off today's five and put your first points on the board.");
+    (day === 1 ? "56 days, starting now." : "Day " + day + " of 56.") + " Get your first points on the board.");
 }
 const _render = render;
 render = function(){ _render(); checkVersion(); crownMoment(); kickoffMoment(); tick(); };
@@ -1187,9 +1188,18 @@ function celebrate(key, w, cleanBefore, streakBefore){
   const week = w > 0 && cleanBefore < 6 && weekScore(key, w).clean >= 6;
   if (m){
     if (!reducedMotion()) burst("streak");
-    toast((m === 56 ? "56 days straight. Flawless. 🔥" : "🔥 " + m + "-day streak!") + (week ? " Plus a perfect week, +5" : ""), 3200); return;
+    const name = S.players.get(key).name;
+    showMoment("🔥", m + "-day streak", (m === 56 ? "Every single day, perfect. Flawless." : m + " perfect days in a row. Keep it going.") +
+      (week ? " Plus a perfect week: +5 bonus." : ""),
+      {noBurst: true, share: {kicker: m + "-DAY STREAK", emoji: "🔥", name, line: m === 56 ? "All 56 days. Flawless." : m + " perfect days in a row",
+                              file: "winter-arc-" + m + "-day-streak.png", text: m + "-day streak 🔥 Let's go!"}});
+    return;
   }
-  if (week){ if (!reducedMotion()) burst("week"); toast("Perfect week! +5 bonus 🎉", 2800); return; }
+  if (week){
+    if (!reducedMotion()) burst("week");
+    showMoment("🎉", "Perfect week", "6 perfect days in Week " + w + ". That's +5 bonus points.", {noBurst: true});
+    return;
+  }
   confetti();
 }
 function confetti(){
