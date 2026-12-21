@@ -207,7 +207,7 @@
   .prep .ck{flex:0 0 22px;height:22px;margin-top:1px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--check)}
   .prep .ck.y{background:var(--ok);border-color:var(--ok)}
   .prep li.tap{cursor:pointer}
-  /* 8-week grid: one square per day, Mon to Sun; solid = perfect day, light = some of the 5, dot = strength */
+  /* 8-week grid: one square per day, Mon to Sun; solid = perfect day, light = partial day, dot = strength */
   .g8head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
   .g8head h2{margin:0}
   .g8c{font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -225,8 +225,7 @@
   .g8 .c.fu{background:transparent;border-style:dashed;opacity:.55}
   .g8 .c.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ice)}
   .g8 .c.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--dim)}
-  .g8 .c i{position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--ice)}
-  .g8 .c.p i{background:var(--check)}
+  .g8 .c i{position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0f1b2d}   /* same dot on every square: white with a dark ring reads on green, light green and empty, light or dark mode */
   .g8 button.c{cursor:pointer}
   @media (max-width:360px){ .g8{grid-template-columns:20px repeat(7,minmax(0,1fr)) 26px;gap:4px} }
   .g8key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--dim)}
@@ -235,7 +234,7 @@
   .g8key em.p{background:var(--ok);border-color:var(--ok)}
   .g8key em.h{background:var(--okBg);border-color:var(--okLine)}
   .g8key em.d{border:0;background:none}
-  .g8key em.d::after{content:"";position:absolute;left:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--ice)}
+  .g8key em.d::after{content:"";position:absolute;left:2.5px;top:2.5px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0f1b2d}
   @media (prefers-reduced-motion: reduce){ .item.pop .box,.item.pop .pts,main > section:not([hidden]){animation:none} }
 </style>
 </head>
@@ -322,7 +321,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.132607",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.134701",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -757,7 +756,7 @@ function gridHTML(pl){
   return '<div class="card"><div class="g8head"><h2>Your 8 weeks</h2><span class="g8c' + (perf ? " ok" : "") + '">' +
     (started ? perf + " perfect day" + (perf === 1 ? "" : "s") : "Fills in from Mon Jan 4") + '</span></div>' +
     '<div class="g8">' + head + rows + '</div>' +
-    '<div class="g8key"><span><em class="p"></em>Perfect day</span><span><em class="h"></em>Some of the 5</span><span><em class="d"></em>Strength</span></div>' +
+    '<div class="g8key"><span><em class="p"></em>Perfect day</span><span><em class="h"></em>Partial day</span><span><em class="d"></em>Strength</span></div>' +
     (tapOK && t <= CFG.END ? '<p class="small" style="margin:8px 0 0">Tap any of the last 3 days to fix it.</p>' : '') + '</div>';
 }
 function d5Head(n){
