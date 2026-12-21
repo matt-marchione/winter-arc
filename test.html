@@ -321,7 +321,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.143615",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.143720",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -933,8 +933,8 @@ function renderBoard(){
 /* ---------- misc ---------- */
 let tt;
 function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1200); }
-// Tabs work like an iPhone tab bar: each tab keeps its own scroll spot, a tab you haven't opened yet starts just under
-// the header (so the logo doesn't pop back in if you were scrolled down), and tapping the tab you're on goes to its top.
+// Tabs work like an iPhone tab bar: each tab keeps its own scroll spot, and tapping the tab you're on goes to its top.
+// If you're scrolled past the header, the next tab opens no higher than just under it, so the logo doesn't pop back in.
 const tabScroll = {};
 function stickAt(){   // the scroll position where the tab bar locks to the top (header scrolled away)
   const nav = document.querySelector("nav.tabs"), main = document.querySelector("main");
@@ -945,11 +945,11 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
     window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); return;
   }
   tabScroll[tab] = window.scrollY;
-  const fresh = Math.min(window.scrollY, stickAt());
+  const floor = Math.min(window.scrollY, stickAt());
   tab = b.dataset.tab;
   document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x === b));
   ["today","board","rules"].forEach(id => document.getElementById("tab-" + id).hidden = id !== tab);
-  window.scrollTo(0, tab in tabScroll ? tabScroll[tab] : fresh);
+  window.scrollTo(0, Math.max(tabScroll[tab] || 0, floor));
   if (tab !== "rules") loadRemote();
   if (tab === "board") requestAnimationFrame(() => { const g = document.querySelector("#tab-board .wk"); if (g) g.scrollLeft = g.scrollWidth; });   // newest week in view
 });
