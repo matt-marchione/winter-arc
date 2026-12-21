@@ -67,6 +67,7 @@
   nav.tabs.stuck{box-shadow:var(--shadow)}   /* the band does the filling once stuck */
   nav.tabs button{background:none;border:0;color:var(--dim);font-weight:600;font-size:15px;line-height:1;font-family:inherit;padding:11px 0;border-radius:10px;cursor:pointer}
   nav.tabs button.on{background:var(--card2);color:var(--text)}
+  main{min-height:calc(100vh - 76px)}   /* tall enough that any tab can scroll the header away, so switching tabs never forces the logo back */
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
   .card h2{margin:0 0 10px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
   .hello{display:flex;justify-content:space-between;align-items:center}
@@ -321,7 +322,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.143720",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.143827",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
