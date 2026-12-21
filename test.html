@@ -145,7 +145,8 @@
   .rules ul{padding-left:20px;margin:6px 0}
   .rules b{color:var(--text)}
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
-    padding:10px 16px;border-radius:999px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .2s;pointer-events:none}
+    padding:10px 16px;border-radius:999px;font-size:14px;color:var(--dim);opacity:0;transition:opacity .2s;pointer-events:none;
+    width:max-content;max-width:calc(100vw - 32px);text-align:center}   /* fit the message; wrap only if it would run off screen */
   .toast.show{opacity:1}
   footer{color:var(--dim);font-size:12px;text-align:center;margin-top:18px}
   .theme{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;color:var(--dim);font-size:12px}
@@ -323,7 +324,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.145219",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.145823",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
