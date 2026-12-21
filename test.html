@@ -293,7 +293,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.104840",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.105112",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -602,7 +602,7 @@ function renderToday(){
          '<div class="stat"><b>' + Math.min(ws.lifts,4) + '/4</b><span>strength</span></div>' +
          '<div class="stat"><b>' + ws.clean + '/6</b><span>perfect days</span></div></div>' +
          '<div class="bar' + (ws.total >= CFG.FLOOR ? " ok" : "") + '"><i style="width:' + pct + '%"></i></div>' +
-         '<div class="small">' + (ws.total >= CFG.FLOOR ? "Floor cleared. Everything now is gravy." : (CFG.FLOOR - ws.total) + " pts to clear the 30 pt floor and skip the penalty") +
+         '<div class="small">' + (ws.total >= CFG.FLOOR ? "Floor cleared. Everything now is gravy." : (CFG.FLOOR - ws.total) + (CFG.FLOOR - ws.total === 1 ? " pt" : " pts") + " to clear the 30 pt floor and skip the penalty") +
          (ws.bonus ? " · Perfect week bonus earned (+5)" : (ws.clean >= 4 ? " · " + (6 - ws.clean) + " more perfect day" + (6 - ws.clean === 1 ? "" : "s") + " for +5" : "")) + '</div></div>';
   }
   const owed = penaltiesOwed(meKey);
