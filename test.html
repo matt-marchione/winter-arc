@@ -324,7 +324,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.153434",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.161025",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -1170,6 +1170,10 @@ const _render = render;
 render = function(){ _render(); checkVersion(); crownMoment(); kickoffMoment(); tick(); };
 function useParams(params){
   urlParams = Object.assign({}, params || {});
+  if (CFG.TEST && urlParams.replay){
+    try{ Object.keys(localStorage).filter(k => /^wa_(crown|kick)_/.test(k)).forEach(k => localStorage.removeItem(k)); }catch(e){}
+    delete urlParams.replay; pushParams();
+  }
   if (urlParams.v){ delete urlParams.v; pushParams(); }   // cache-buster from the Update button
   if (!me && urlParams.me){ me = urlParams.me; store.set(ME_KEY, me); }
   else if (me && urlParams.me !== me) setMe(me);   // keep the link in step with who's logged in
@@ -1186,18 +1190,22 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 function celebrate(key, w, cleanBefore, streakBefore){
   const st = perfectStreak(key), m = STREAK_MILESTONES.filter(x => streakBefore < x && st.n >= x).pop();
   const week = w > 0 && cleanBefore < 6 && weekScore(key, w).clean >= 6;
+  // confetti first, then the pop-up once the burst has peaked (it keeps falling over the pop-up)
+  const later = (ms, still, fn) => { const who = me; setTimeout(() => {
+    if (me === who && still() && document.getElementById("crownMoment").hidden) fn(); }, reducedMotion() ? 0 : ms); };
   if (m){
     if (!reducedMotion()) burst("streak");
     const name = S.players.get(key).name;
-    showMoment("🔥", m + "-day streak", (m === 56 ? "Every single day, perfect. Flawless." : m + " perfect days in a row. Keep it going.") +
+    later(1700, () => perfectStreak(key).n >= m, () => showMoment("🔥", m + "-day streak", (m === 56 ? "Every single day, perfect. Flawless." : m + " perfect days in a row. Keep it going.") +
       (week ? " Plus a perfect week: +5 bonus." : ""),
       {noBurst: true, share: {kicker: m + "-DAY STREAK", emoji: "🔥", name, line: m === 56 ? "All 56 days. Flawless." : m + " perfect days in a row",
-                              file: "winter-arc-" + m + "-day-streak.png", text: m + "-day streak 🔥 Let's go!"}});
+                              file: "winter-arc-" + m + "-day-streak.png", text: m + "-day streak 🔥 Let's go!"}}));
     return;
   }
   if (week){
     if (!reducedMotion()) burst("week");
-    showMoment("🎉", "Perfect week", "6 perfect days in Week " + w + ". That's +5 bonus points.", {noBurst: true});
+    later(1300, () => weekScore(key, w).clean >= 6,
+      () => showMoment("🎉", "Perfect week", "6 perfect days in Week " + w + ". That's +5 bonus points.", {noBurst: true}));
     return;
   }
   confetti();
