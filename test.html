@@ -324,7 +324,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: true,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.161025",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.162319",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -1079,7 +1079,7 @@ function checkVersion(){
 }
 function crownMoment(){
   if (!loaded || loadErr || !me || document.getElementById("ideaSheet").hidden === false) return;
-  if (!document.getElementById("crownMoment").hidden) return;   // another pop-up is up: try again on the next render
+  if (momentUp()) return;   // another pop-up is up or on its way: try again on the next render
   const key = low(me), lw = lastEndedWeek();
   if (!lw || !S.players.has(key) || curWeek() > lw + 1 && phase() !== "done") return;   // only during the week after
   const mvps = weekMVPs(lw);
@@ -1094,13 +1094,18 @@ function crownMoment(){
              line: (mvps.length > 1 ? "Tied for the top score · " : "Top score of the week · ") + pts + " pts",
              file: "winter-arc-week-" + lw + "-mvp.png", text: "Week " + lw + " MVP 👑 Let's go!"}});
 }
+let momentWait = 0;   // a pop-up waiting for its confetti to peak
+const momentUp = () => !!momentWait || !document.getElementById("crownMoment").hidden;
 function showMoment(big, title, text, o){
   o = o || {};
+  if (!o.noBurst && !reducedMotion()){   // confetti first, then the pop-up (it keeps falling over the card)
+    burst(); momentWait = setTimeout(() => { momentWait = 0; showMoment(big, title, text, Object.assign({}, o, {noBurst: true})); }, 900);
+    return;
+  }
   document.getElementById("cmBig").textContent = big;
   document.getElementById("cmTitle").textContent = title;
   document.getElementById("cmText").textContent = text;
   const cm = document.getElementById("crownMoment"); cm.hidden = false;
-  if (!o.noBurst && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(burst, 250);   // celebrations bring their own
   document.getElementById("cmGo").onclick = () => { cm.hidden = true; };
   const sh = document.getElementById("cmShare"); sh.hidden = true; sh.onclick = null;
   if (o.share) prepShare(sh, o.share);
@@ -1157,7 +1162,7 @@ function prepShare(btn, m){
 // Day 1: once per person, the first time they open the app in Week 1.
 function kickoffMoment(){
   if (!loaded || loadErr || !me || phase() !== "live" || curWeek() !== 1) return;
-  if (!document.getElementById("ideaSheet").hidden || !document.getElementById("crownMoment").hidden) return;
+  if (!document.getElementById("ideaSheet").hidden || momentUp()) return;
   const key = low(me); if (!S.players.has(key)) return;
   const seen = "wa_kick_" + CFG.FORM_ID + "_" + key;
   if (store.get(seen) === "1") return;
@@ -1192,7 +1197,7 @@ function celebrate(key, w, cleanBefore, streakBefore){
   const week = w > 0 && cleanBefore < 6 && weekScore(key, w).clean >= 6;
   // confetti first, then the pop-up once the burst has peaked (it keeps falling over the pop-up)
   const later = (ms, still, fn) => { const who = me; setTimeout(() => {
-    if (me === who && still() && document.getElementById("crownMoment").hidden) fn(); }, reducedMotion() ? 0 : ms); };
+    if (me === who && still() && !momentUp()) fn(); }, reducedMotion() ? 0 : ms); };
   if (m){
     if (!reducedMotion()) burst("streak");
     const name = S.players.get(key).name;
