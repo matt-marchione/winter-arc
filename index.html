@@ -325,7 +325,7 @@ const CFG = {
   FAKE_TODAY: null,   // test and demo builds only
   DEMO: false,
   TEST: false,   // test build: ?day=YYYY-MM-DD in the link pretends it is that day
-  BUILD: "20261221.164149",   // version stamp; the sheet's newest "ver" event says if a newer one is out
+  BUILD: "20261221.170246",   // version stamp; the sheet's newest "ver" event says if a newer one is out
   WARMUP: "2027-01-01",
   START: "2027-01-04",
   END: "2027-02-28",
@@ -1170,7 +1170,7 @@ function kickoffMoment(){
   store.set(seen, "1");
   const day = d2n(todayStr()) - d2n(CFG.START) + 1;
   showMoment("🏁", day === 1 ? "Day 1. Let's go." : "Winter Arc is live.",
-    (day === 1 ? "56 days, starting now." : "Day " + day + " of 56.") + " Get your first points on the board.");
+    (day === 1 ? "56 days, starting now." : "Day " + day + " of 56.") + " Get your first points on the board.", {noBurst: true});   // a welcome, not a win: no confetti
 }
 const _render = render;
 render = function(){ _render(); checkVersion(); crownMoment(); kickoffMoment(); tick(); };
